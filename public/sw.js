@@ -1,10 +1,10 @@
 // EasyGym service worker: pre-caches the whole app so it works offline in the gym.
 // Bump VERSION whenever any file changes so phones pick up the new version.
-const VERSION = 'easygym-v1';
+const VERSION = 'easygym-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/figure.js', './js/bodymap.js', './js/logic.js',
-  './data/muscles.js', './data/exercises.js', './data/plans.js', './data/basics.js',
+  './data/muscles.js', './data/exercises.js', './data/plans.js', './data/basics.js', './data/parts.js', './data/extras.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png',
   './icons/glyph.svg', './icons/t-body.svg', './icons/t-list.svg', './icons/t-plan.svg', './icons/t-info.svg',
 ];

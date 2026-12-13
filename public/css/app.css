@@ -119,3 +119,32 @@ dialog::backdrop { background: rgba(15, 23, 42, .55); }
 dialog p { color: var(--ink2); }
 .btn { width: 100%; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; padding: 12px; border-radius: 12px; min-height: 48px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* animated player */
+.player { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-top: 8px; }
+.player svg, .player video { display: block; width: 100%; height: auto; max-height: 62vh; }
+.phase { position: absolute; left: 12px; top: 12px; background: rgba(15, 23, 42, .86); color: #fff; font-weight: 700; font-size: .85rem;
+  padding: 6px 12px; border-radius: 999px; }
+.pp { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(15, 23, 42, .86);
+  color: #fff; font-size: .9rem; }
+.poses.small { margin-top: 8px; }
+.poses.small figure { border-radius: 12px; }
+.poses.small svg { max-height: 150px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ef3b2d; vertical-align: -1px; }
+.focus { display: grid; gap: 8px; margin: 10px 0 4px; }
+.fl { display: inline-block; min-width: 86px; font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.fchip { display: inline-block; margin: 2px 6px 2px 0; padding: 5px 10px; border-radius: 999px; background: #f1f5f9; color: var(--ink);
+  font-weight: 600; font-size: .88rem; text-decoration: none; }
+.fchip.main { background: #fee2e2; color: #991b1b; }
+.tips { padding-left: 0; list-style: none; } .tips li { margin: 8px 0; padding: 10px 12px 10px 38px; position: relative; background: #fff;
+  border: 1px solid var(--line); border-radius: 12px; }
+.tips li::before { content: "★"; position: absolute; left: 13px; top: 9px; color: var(--accent); }
+
+/* muscle parts */
+.parts { display: grid; gap: 10px; }
+@media (min-width: 620px) { .parts { grid-template-columns: 1fr 1fr; } }
+.part { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.part h3 { margin: 0; font-size: 1.02rem; }
+.part .sci { margin: 0 0 6px; color: var(--muted); font-style: italic; font-size: .85rem; }
+.part p { margin: 4px 0; }
+.part .best { font-size: .9rem; }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderPoses, joints } from '../public/js/figure.js';
+import { renderPoses, joints, lerpPose, frameBox, drawFrame } from '../public/js/figure.js';
 import { EXERCISES } from '../public/data/exercises.js';
 
 test('joint geometry: standing pose puts the shoulder above the hip and feet below', () => {
@@ -25,6 +25,19 @@ test('every exercise renders valid, finite SVG with a shared viewBox', () => {
       assert.ok(s.startsWith('<svg') && s.endsWith('</svg>'), e.id);
       assert.ok(!/NaN|Infinity|undefined/.test(s), `${e.id}: no NaN/undefined in SVG`);
       assert.match(s, /aria-label="/, `${e.id}: has alt text`);
+    }
+  }
+});
+
+test('animation: interpolated frames are valid and halfway angles are halfway', () => {
+  const m = lerpPose({ ua: 0, th: 10 }, { ua: 90, th: 30 }, 0.5);
+  assert.equal(m.ua, 45); assert.equal(m.th, 20);
+  for (const e of EXERCISES) {
+    if (e.poses.length < 2) continue;
+    const box = frameBox(e.poses, e.muscle);
+    for (const t of [0, 0.33, 0.66, 1]) {
+      const s = drawFrame(lerpPose(e.poses[0], e.poses[1], t), e.muscle, box);
+      assert.ok(!/NaN|Infinity|undefined/.test(s), `${e.id} @ ${t}`);
     }
   }
 });

@@ -1,10 +1,12 @@
 // Exercise library. Each exercise has two poses (start and end) for the figure engine.
-// Pose angles: see src/js/figure.js. Content is general guidance, not medical advice.
+// Pose angles: see public/js/figure.js. Content is general guidance, not medical advice.
+// Focus areas, pro tips and movement patterns live in extras.js and are merged in below.
+import { EXTRAS } from './extras.js';
 
 const stand = { t: 0, ua: 0, fa: 0, th: 0, sh: 0, th2: 2, sh2: -2 };
 const seat = { t: -6, th: 88, sh: 4, th2: 92, sh2: -2 };
 
-export const EXERCISES = [
+const BASE = [
   // ---------------- CHEST ----------------
   {
     id: 'push-up', name: 'Push-up', muscle: 'chest', secondary: ['triceps', 'shoulders', 'core'],
@@ -66,6 +68,18 @@ export const EXERCISES = [
     poses: [
       { t: 18, ua: -95, fa: -85, th: 16, sh: -2, th2: -16, sh2: -24, props: [{ type: 'cable', x: -80, y: -170 }] },
       { t: 18, ua: 55, fa: 70, th: 16, sh: -2, th2: -16, sh2: -24, props: [{ type: 'cable', x: -80, y: -170 }] },
+    ],
+  },
+  {
+    id: 'db-fly', name: 'Dumbbell fly', muscle: 'chest', secondary: ['shoulders'],
+    equipment: 'dumbbell', level: 'intermediate', kind: 'isolation',
+    summary: 'Stretches and squeezes the chest without the triceps taking over.',
+    cues: ['Lie on a flat bench, dumbbells above your chest, palms facing each other', 'Keep a soft, fixed bend in the elbows', 'Open the arms out wide in an arc until you feel a deep chest stretch', 'Bring the dumbbells back together as if hugging a barrel'],
+    mistakes: ['Bending and straightening the elbows (turning it into a press)', 'Lowering far below the bench'],
+    safety: 'Use light dumbbells; the stretched position puts leverage on the shoulder.',
+    poses: [
+      { t: -90, ua: 180, fa: 180, th: 62, sh: -2, props: [{ type: 'bench' }, { type: 'dumbbell' }] },
+      { t: -90, ua: 78, fa: 115, th: 62, sh: -2, props: [{ type: 'bench' }, { type: 'dumbbell' }] },
     ],
   },
   {
@@ -183,6 +197,19 @@ export const EXERCISES = [
     poses: [
       { view: 'front', ua: 10, fa: 12, props: [{ type: 'dumbbell' }] },
       { view: 'front', ua: 88, fa: 82, props: [{ type: 'dumbbell' }] },
+    ],
+  },
+  {
+    id: 'cable-lateral-raise', name: 'Cable lateral raise', muscle: 'shoulders', secondary: [],
+    equipment: 'cable', level: 'intermediate', kind: 'isolation',
+    summary: 'A one-arm lateral raise with constant cable tension, even at the bottom.',
+    cues: ['Stand side-on to a low pulley, handle in the far hand', 'Hold the machine with your free hand', 'Raise the arm out to the side to shoulder height', 'Lower slowly, resisting the cable'],
+    mistakes: ['Leaning the whole body away to cheat the weight up', 'Shrugging'],
+    safety: 'Light weight, slow reps.',
+    advanced: 'Partial reps in the bottom half after failure work well here.',
+    poses: [
+      { view: 'front', ua: 8, fa: 10, ua2: 12, fa2: 14, props: [{ type: 'cable', x: 40, y: -10 }] },
+      { view: 'front', ua: 8, fa: 10, ua2: 88, fa2: 84, props: [{ type: 'cable', x: 40, y: -10 }] },
     ],
   },
   {
@@ -765,6 +792,18 @@ export const EXERCISES = [
     ],
   },
   {
+    id: 'tibialis-raise', name: 'Tibialis (toe) raise', muscle: 'calves', hl: 'tibialis', secondary: [],
+    equipment: 'bodyweight', level: 'beginner', kind: 'isolation',
+    summary: 'Strengthens the shin muscle to balance strong calves and support the knees and ankles.',
+    cues: ['Lean your back against a wall, heels about a foot in front of it', 'Keep the legs straight', 'Lift your toes as high as you can towards the shins', 'Lower slowly without letting the toes slap down'],
+    mistakes: ['Bending the knees', 'Rushing the reps'],
+    safety: 'Expect a burn in the shins; stop if you feel sharp pain.',
+    poses: [
+      { ...stand, t: -6, th: 6, sh: 6, th2: 6, sh2: 6, ft: 96, ft2: 96 },
+      { ...stand, t: -6, th: 6, sh: 6, th2: 6, sh2: 6, ft: 140, ft2: 140 },
+    ],
+  },
+  {
     id: 'leg-press-calf', name: 'Leg press calf press', muscle: 'calves', secondary: [],
     equipment: 'machine', level: 'intermediate', kind: 'isolation',
     summary: 'Heavy calf work on the leg press without loading the spine.',
@@ -777,3 +816,5 @@ export const EXERCISES = [
     ],
   },
 ];
+
+export const EXERCISES = BASE.map((e) => ({ ...e, ...(EXTRAS[e.id] || {}) }));
