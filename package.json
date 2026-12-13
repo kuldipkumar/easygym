@@ -1,0 +1,11 @@
+{
+  "name": "easygym",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "EasyGym: a mobile-first guide to muscles, exercises, posture and reps.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "review": "node tools/review.mjs"
+  }
+}
