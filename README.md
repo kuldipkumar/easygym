@@ -6,7 +6,7 @@ A free, mobile-first gym guide. Pick a muscle, see the best exercises for the eq
 
 ## What's inside
 - **Body map** (front and back) covering 11 muscle groups.
-- **61 exercises** across machine, dumbbell, barbell, cable and bodyweight, for beginner, intermediate and advanced levels. Each one has:
+- **64 exercises** across machine, dumbbell, barbell, cable and bodyweight, for beginner, intermediate and advanced levels. Each one has:
   - start and end illustrations
   - form cues and common mistakes
   - breathing and safety notes
@@ -15,6 +15,8 @@ A free, mobile-first gym guide. Pick a muscle, see the best exercises for the eq
 - **Starter plans:** 3-day full body (beginner), 4-day upper/lower (intermediate), 5-day push/pull/legs plus upper/lower (advanced).
 - **Gym basics:** warm-up, choosing a weight, progression, volume, recovery, breathing and advanced techniques.
 - **Offline support** through a service worker, plus a first-visit disclaimer.
+
+Each exercise plays as a **looping animation** with tempo labels (lift fast, lower slowly). Muscle pages break each group into its individual muscles, and each exercise shows its main focus, pro tips, and the same movement with other equipment. To use real video for an exercise, add a `media` URL (MP4/WebM/GIF) to it in the data and it will replace the drawing.
 
 All illustrations are **original**. They are drawn at runtime by `public/js/figure.js` from joint angles stored in the data, so adding an exercise means adding data, not artwork.
 

@@ -5,6 +5,8 @@ import { MUSCLES, EQUIPMENT, LEVELS } from '../public/data/muscles.js';
 import { EXERCISES } from '../public/data/exercises.js';
 import { PLANS } from '../public/data/plans.js';
 import { BASICS, DISCLAIMER } from '../public/data/basics.js';
+import { PARTS } from '../public/data/parts.js';
+import { PATTERNS, LOWER_FIRST, TEMPO } from '../public/data/extras.js';
 
 const muscleIds = new Set(MUSCLES.map((m) => m.id));
 const equipIds = new Set(EQUIPMENT.map((e) => e.id));
@@ -60,4 +62,28 @@ test('basics and disclaimer are present', () => {
   assert.ok(BASICS.length >= 5);
   assert.ok(BASICS.some((b) => b.advanced));
   assert.match(DISCLAIMER, /not medical advice/);
+});
+
+test('every muscle group has its individual muscles described', () => {
+  for (const m of MUSCLES) {
+    assert.ok(PARTS[m.id]?.length >= 2, `${m.id} parts`);
+    for (const p of PARTS[m.id]) for (const k of ['id', 'name', 'sci', 'what']) assert.ok(p[k], `${m.id}/${p.id}.${k}`);
+  }
+});
+
+test('every exercise has a focus area, pro tips and a movement pattern', () => {
+  const partIds = new Set(Object.values(PARTS).flat().map((p) => p.id));
+  for (const e of EXERCISES) {
+    assert.ok(e.targets?.length >= 1, `${e.id}: targets`);
+    for (const t of e.targets) assert.ok(partIds.has(t), `${e.id}: unknown part ${t}`);
+    assert.ok(e.tips?.length >= 2, `${e.id}: tips`);
+    assert.ok(PATTERNS[e.pattern], `${e.id}: pattern ${e.pattern}`);
+  }
+  for (const id of [...LOWER_FIRST, ...Object.keys(TEMPO)]) assert.ok(exIds.has(id), `unknown id ${id}`);
+});
+
+test('every individual muscle has at least one exercise that trains it', () => {
+  for (const p of Object.values(PARTS).flat()) {
+    assert.ok(EXERCISES.some((e) => e.targets.includes(p.id)), `${p.id} has no exercise`);
+  }
 });

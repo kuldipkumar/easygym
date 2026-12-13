@@ -3,11 +3,14 @@ import { MUSCLES, EQUIPMENT, LEVELS } from '../data/muscles.js';
 import { EXERCISES } from '../data/exercises.js';
 import { PLANS } from '../data/plans.js';
 import { BASICS, DISCLAIMER } from '../data/basics.js';
-import { renderPoses } from './figure.js';
+import { renderPoses, frameBox, drawFrame, lerpPose, viewBox } from './figure.js';
+import { PARTS } from '../data/parts.js';
+import { PATTERNS, LOWER_FIRST, TEMPO } from '../data/extras.js';
 import { bodyMapSVG } from './bodymap.js';
 import { filterExercises, sortExercises, repTable, byId, parseRoute } from './logic.js';
 
 const M = byId(MUSCLES), X = byId(EXERCISES), EQ = byId(EQUIPMENT), LV = byId(LEVELS);
+const PART = Object.fromEntries(Object.entries(PARTS).flatMap(([m, ps]) => ps.map((p) => [p.id, { ...p, muscle: m }])));
 const app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const state = { view: 'front', equipment: [], level: [], q: '' };
@@ -15,7 +18,7 @@ const state = { view: 'front', equipment: [], level: [], q: '' };
 // Small caches so illustrations are drawn once.
 const thumbCache = new Map();
 function thumb(ex) {
-  if (!thumbCache.has(ex.id)) thumbCache.set(ex.id, renderPoses([ex.poses[ex.poses.length - 1]], ex.muscle, { title: ex.name })[0]);
+  if (!thumbCache.has(ex.id)) thumbCache.set(ex.id, renderPoses([ex.poses[ex.poses.length - 1]], ex.hl || ex.muscle, { title: ex.name })[0]);
   return thumbCache.get(ex.id);
 }
 
@@ -66,6 +69,14 @@ function muscle(id) {
   <p class="latin">${esc(m.latin)}</p>
   <p>${esc(m.what)}</p>
   <div class="tip"><b>Coach tip:</b> ${esc(m.tip)}</div>
+  <h2 class="sec">The muscles inside ${esc(m.name.toLowerCase())}</h2>
+  <div class="parts">${(PARTS[id] || []).map((p) => {
+    const best = sortExercises(EXERCISES.filter((e) => (e.targets || [])[0] === p.id));
+    const also = best.length ? [] : sortExercises(EXERCISES.filter((e) => (e.targets || []).slice(0, 2).includes(p.id)));
+    const picks = (best.length ? best : also).slice(0, 4);
+    return `<section class="part"><h3>${esc(p.name)}</h3><p class="sci">${esc(p.sci)}</p><p>${esc(p.what)}</p>
+      ${picks.length ? `<p class="best"><b>${best.length ? 'Best for it' : 'Also trains it'}:</b> ${picks.map((e) => `<a href="#/exercise/${e.id}">${esc(e.name)}</a>`).join(' · ')}</p>` : ''}</section>`;
+  }).join('')}</div>
   <h2 class="sec">${list.length} exercises</h2>
   <div class="ex-list">${list.map((e) => exCard(e)).join('')}</div>`;
 }
@@ -75,22 +86,33 @@ function exercise(id) {
   if (!ex) return notFound();
   setTitle(ex.name);
   const m = M[ex.muscle];
-  const svgs = renderPoses(ex.poses, ex.muscle, { title: ex.name });
+  const svgs = renderPoses(ex.poses, ex.hl || ex.muscle, { title: ex.name });
   const labels = svgs.length > 1 ? ['Start', 'End'] : ['Hold'];
+  const targets = (ex.targets || []).map((t) => PART[t]).filter(Boolean);
+  const variants = ex.pattern ? sortExercises(EXERCISES.filter((e) => e.pattern === ex.pattern && e.id !== ex.id)) : [];
   const rows = repTable(ex);
   const breathing = ex.breathing || (ex.type === 'time'
     ? 'Breathe slowly and steadily; never hold your breath.'
     : 'Breathe out as you lift or push (the hard part); breathe in as you lower.');
-  const related = sortExercises(EXERCISES.filter((e) => e.muscle === ex.muscle && e.id !== ex.id)).slice(0, 4);
+  const related = sortExercises(EXERCISES.filter((e) => e.muscle === ex.muscle && e.id !== ex.id && e.pattern !== ex.pattern)).slice(0, 4);
   return `
   <nav class="crumbs"><a href="#/">Home</a> › <a href="#/muscle/${m.id}">${esc(m.name)}</a> › ${esc(ex.name)}</nav>
   <h1>${esc(ex.name)}</h1>
   <div class="tags">${equipTag(ex.equipment)}${levelTag(ex.level)}${tag('kind', ex.kind === 'compound' ? 'Compound' : 'Isolation')}</div>
   <p class="lead">${esc(ex.summary)}</p>
-  <div class="poses">${svgs.map((s, i) => `<figure>${s}<figcaption>${labels[i]}</figcaption></figure>`).join('')}</div>
-  <p class="hint">Orange = main muscle worked. ${ex.secondary.length ? `Also works: ${ex.secondary.map((s) => esc(M[s]?.name || s)).join(', ')}.` : ''}</p>
+  <div class="player" id="player" data-ex="${ex.id}">
+    ${ex.media ? `<video src="${esc(ex.media)}" autoplay loop muted playsinline aria-label="${esc(ex.name)} demonstration"></video>` :
+      `<svg id="stage" viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(ex.name)}: animated demonstration"></svg>`}
+    ${ex.poses.length > 1 && !ex.media ? `<div class="phase" id="phase" aria-live="off"></div>
+      <button class="pp" id="pp" type="button" aria-label="Pause animation">❚❚</button>` : ''}
+  </div>
+  ${svgs.length > 1 ? `<div class="poses small">${svgs.map((s, i) => `<figure>${s}<figcaption>${labels[i]}</figcaption></figure>`).join('')}</div>` : ''}
+  <p class="hint"><span class="dot"></span> Red = main muscle working. ${ex.secondary.length ? `Also works: ${ex.secondary.map((s) => esc(M[s]?.name || s)).join(', ')}.` : ''}</p>
+  ${targets.length ? `<div class="focus"><div><span class="fl">Main focus</span><a class="fchip main" href="#/muscle/${targets[0].muscle}">${esc(targets[0].name)}</a></div>
+    ${targets.length > 1 ? `<div><span class="fl">Also</span>${targets.slice(1).map((t) => `<a class="fchip" href="#/muscle/${t.muscle}">${esc(t.name)}</a>`).join('')}</div>` : ''}</div>` : ''}
   <h2 class="sec">How to do it</h2>
   <ol class="cues">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
+  ${ex.tips?.length ? `<h2 class="sec">Pro tips</h2><ul class="tips">${ex.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
   <h2 class="sec">Sets, reps and rest</h2>
   <div class="table-wrap"><table class="reps"><thead><tr><th>Goal</th><th>Sets</th><th>${ex.type === 'time' ? 'Time' : 'Reps'}</th><th>Rest</th></tr></thead>
   <tbody>${rows.map((r) => `<tr><td>${esc(r.goal)}</td><td>${esc(r.sets)}</td><td>${esc(r.reps)}</td><td>${esc(r.rest)}</td></tr>`).join('')}</tbody></table></div>
@@ -100,6 +122,9 @@ function exercise(id) {
   <div class="info"><b>Breathing:</b> ${esc(breathing)}</div>
   <div class="info warn"><b>Safety:</b> ${esc(ex.safety)}</div>
   ${ex.advanced ? `<div class="info adv"><b>Advanced:</b> ${esc(ex.advanced)}</div>` : ''}
+  ${variants.length ? `<h2 class="sec">Same movement, other equipment</h2>
+    <p class="hint">${esc(PATTERNS[ex.pattern])}: pick whichever your gym has free.</p>
+    <div class="ex-list">${variants.map((e) => exCard(e)).join('')}</div>` : ''}
   ${related.length ? `<h2 class="sec">More ${esc(m.name.toLowerCase())} exercises</h2><div class="ex-list">${related.map((e) => exCard(e)).join('')}</div>` : ''}`;
 }
 
@@ -184,13 +209,75 @@ function notFound() {
   return `<h1>Page not found</h1><p><a href="#/">Go to the home page</a></p>`;
 }
 
+// ---------------- animated player ----------------
+let anim = null;
+const ease = (x) => 0.5 - Math.cos(Math.PI * x) / 2;
+function mountPlayer() {
+  const host = document.getElementById('player');
+  if (!host) return;
+  const ex = X[host.dataset.ex];
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  const box = frameBox(ex.poses, ex.hl || ex.muscle);
+  stage.setAttribute('viewBox', viewBox(box));
+  if (ex.poses.length < 2) { stage.innerHTML = drawFrame(ex.poses[0], ex.hl || ex.muscle, box); return; }
+  const [a, b] = ex.poses;
+  const [up, down] = TEMPO[ex.id] || [1, 2];
+  const lowerFirst = LOWER_FIRST.has(ex.id);
+  const walk = ex.id === 'farmers-walk';
+  // timeline: hold, move to end pose, hold, move back
+  const d1 = lowerFirst ? down : up, d2 = lowerFirst ? up : down;
+  const lbl = (isLift, d) => (walk ? 'Step' : isLift ? `Lift · ${d} s` : `Lower slowly · ${d} s`);
+  const segs = [
+    { d: 0.45, from: 0, to: 0, label: 'Start' },
+    { d: d1, from: 0, to: 1, label: lbl(!lowerFirst, d1) },
+    { d: 0.45, from: 1, to: 1, label: lowerFirst ? 'Bottom' : 'Squeeze' },
+    { d: d2, from: 1, to: 0, label: lbl(lowerFirst, d2) },
+  ];
+  const total = segs.reduce((s, x) => s + x.d, 0);
+  const phase = document.getElementById('phase');
+  const btn = document.getElementById('pp');
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const state = { t: 0, last: null, playing: !reduce, raf: 0, shown: '' };
+  const frame = (k) => { stage.innerHTML = drawFrame(lerpPose(a, b, k), ex.hl || ex.muscle, box); };
+  const at = (t) => {
+    let acc = 0;
+    for (const s of segs) {
+      if (t < acc + s.d) { const x = (t - acc) / s.d; return { k: s.from + (s.to - s.from) * ease(x), label: s.label }; }
+      acc += s.d;
+    }
+    return { k: 0, label: segs[0].label };
+  };
+  const tick = (now) => {
+    if (!state.playing) return;
+    if (state.last != null) state.t = (state.t + (now - state.last) / 1000) % total;
+    state.last = now;
+    const { k, label } = at(state.t);
+    frame(k);
+    if (label !== state.shown) { phase.textContent = label; state.shown = label; }
+    state.raf = requestAnimationFrame(tick);
+  };
+  const setPlaying = (p) => {
+    state.playing = p; state.last = null;
+    btn.textContent = p ? '❚❚' : '▶';
+    btn.setAttribute('aria-label', p ? 'Pause animation' : 'Play animation');
+    if (p) state.raf = requestAnimationFrame(tick); else cancelAnimationFrame(state.raf);
+  };
+  btn.addEventListener('click', () => setPlaying(!state.playing));
+  frame(0); phase.textContent = reduce ? 'Press play to see the movement' : 'Start';
+  setPlaying(!reduce);
+  anim = () => cancelAnimationFrame(state.raf);
+}
+
 // ---------------- router ----------------
 const ROUTES = { home, muscle, exercise, library, plans, plan, basics, about };
 
 function render() {
   const r = parseRoute(location.hash);
   const view = ROUTES[r.name] || notFound;
+  if (anim) { anim(); anim = null; }
   app.innerHTML = view(r.id);
+  if (r.name === 'exercise') mountPlayer();
   document.querySelectorAll('.tabbar a').forEach((a) => {
     const target = a.getAttribute('href').replace('#/', '') || 'home';
     const active = target === r.name || (target === 'home' && ['muscle', 'exercise'].includes(r.name)) || (target === 'plans' && r.name === 'plan');
